@@ -278,9 +278,7 @@ insightflow/
 │   │   ├── banner.svg               # High-DPI Vector README Banner
 │   │   └── dashboard_mockup.svg     # Pixel-perfect UI Showcase Graphic
 │   ├── architecture.md              # Technical design & state machine schema
-│   ├── evaluation_results.md        # Benchmark measurements & target metrics
-│   ├── interview_prep.md            # 8 core technical interview Q&As
-│   └── portfolio_resume_guide.md    # Resume bullets, 30s pitch & LinkedIn post
+│   └── evaluation_results.md        # Benchmark measurements & target metrics
 ├── evaluation/
 │   └── evaluator.py                 # Automated benchmark test harness
 ├── memory/
