@@ -33,7 +33,7 @@ function setStatus(text, isError) { statusBox.textContent = text; statusBox.styl
 async function loadDatasets(selectName) {
   const data = await api('/api/datasets'); const names = (data.datasets || []).map((d) => typeof d === 'string' ? d : (d.name || d.file_name || d.dataset)).filter(Boolean);
   datasetSel.textContent = ''; names.forEach((n) => { const o = h('option', null, n); o.value = n; add(datasetSel, o); });
-  const active = selectName || data.active_dataset || names[0]; if (active) datasetSel.value = active;
+  const active = selectName || data.active_dataset || names[0]; if(active && !names.includes(active)){const o=h("option",null,active); o.value=active; datasetSel.prepend(o);} if (active) datasetSel.value = active;
   return datasetSel.value;
 }
 function renderTable(records) {

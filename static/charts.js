@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const COLORS=['#0f766e','#2563eb','#f59e0b','#e11d48','#7c3aed','#0891b2','#65a30d','#db2777','#4f46e5','#ea580c','#0d9488','#9333ea'];
-const fmt=v=>Math.abs(v)>=100000?'₹'+(v/100000).toFixed(2)+'L':Math.abs(v)>=1000?'₹'+(v/1000).toFixed(1)+'k':String(Math.round(v));
+const fmt=v=>{const money=/revenue|profit|sales|amount|salary|income|cost|price/i.test(window.__metric||"");const pre=money?"\u20b9":"";const a=Math.abs(v);return a>=1e7?pre+(v/1e7).toFixed(2)+" Cr":a>=1e5?pre+(v/1e5).toFixed(2)+" L":a>=1e3?pre+(v/1e3).toFixed(1)+"k":pre+Math.round(v).toLocaleString("en-IN")};
 const tabs=[...document.querySelectorAll('button')].filter(b=>['Report','Data','History'].includes(b.textContent.trim()));
 if(!tabs.length) return; const tabBar=tabs[0].parentElement; const card=tabBar.parentElement;
 const btn=document.createElement('button'); btn.type='button'; btn.className=tabs[0].className; btn.textContent='Charts';
@@ -12,7 +12,7 @@ card.appendChild(panel);
 let data=null,type='bar',anim=0;
 const $=id=>document.getElementById(id);
 function fillSelect(el,items,val){el.innerHTML=items.map(x=>'<option'+(x===val?' selected':'')+'>'+x+'</option>').join('');}
-async function load(){const g=$('chartGroup').value,m=$('chartMetric').value;const q=new URLSearchParams();if(g)q.set('group',g);if(m)q.set('metric',m);const r=await fetch('/api/chart-data?'+q);data=await r.json();fillSelect($('chartGroup'),data.groups||[],data.group);fillSelect($('chartMetric'),data.metrics||[],data.metric);$('chartSub').textContent=(data.metric||'Metric')+' by '+(data.group||'group')+' · total '+fmt(data.total||0);stats();draw();}
+async function load(){const g=$('chartGroup').value,m=$('chartMetric').value;const q=new URLSearchParams();if(g)q.set('group',g);if(m)q.set('metric',m);const r=await fetch('/api/chart-data?'+q);data=await r.json();fillSelect($('chartGroup'),data.groups||[],data.group);fillSelect($('chartMetric'),data.metrics||[],(window.__metric=data.metric));$('chartSub').textContent=(data.metric||'Metric')+' by '+(data.group||'group')+' · total '+fmt(data.total||0);stats();draw();}
 function stats(){if(!data||!data.labels.length){$('chartStats').innerHTML='';return;}const i=data.values.indexOf(Math.max(...data.values));const share=data.total?Math.round(data.values[i]/data.total*100):0;$('chartStats').innerHTML='<span>🏆 Top <b>'+data.labels[i]+'</b> '+fmt(data.values[i])+'</span><span>Share <b>'+share+'%</b></span><span>Groups <b>'+data.labels.length+'</b></span>';$('chartLegend').innerHTML=data.labels.map((l,i)=>'<span><i style="background:'+COLORS[i%12]+'"></i>'+l+' · '+fmt(data.values[i])+'</span>').join('');}
 function draw(){cancelAnimationFrame(anim);const c=$('chartCanvas'),ctx=c.getContext('2d');const W=c.width=c.clientWidth*devicePixelRatio,H=c.height=380*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);const w=c.clientWidth,h=380;if(!data||!data.labels.length){ctx.fillStyle='#64748b';ctx.font='15px Inter,system-ui';ctx.fillText('No chartable data yet — choose a dataset.',24,48);return;}const max=Math.max(...data.values)*1.15||1;const t0=performance.now();
 const frame=now=>{const p=Math.min(1,(now-t0)/900),e=1-Math.pow(1-p,3);ctx.clearRect(0,0,w,h);

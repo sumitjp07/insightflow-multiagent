@@ -7,6 +7,7 @@ Connects directly to LangGraph agents, SQLite memory, and ReportLab PDF generato
 
 import sys
 import os
+import re
 import time
 from pathlib import Path
 from datetime import datetime
@@ -173,12 +174,12 @@ async def chart_data(group: str = "", metric: str = ""):
     df = CURRENT_STATE.get('df')
     if df is None or df.empty:
         return {'success': True, 'labels': [], 'values': [], 'groups': [], 'metrics': [], 'group': None, 'metric': None, 'total': 0}
-    numeric=[c for c in df.columns if str(df[c].dtype) not in ("object","category","str","bool") and not str(df[c].dtype).startswith("datetime")]
+    numeric=[c for c in df.columns if not re.search(r"(^|[^a-z])id([^a-z]|$)|code|zip|phone",str(c),re.I) and str(df[c].dtype) not in ("object","category","str","bool") and not str(df[c].dtype).startswith("datetime")]
     cats=[c for c in df.columns if c not in numeric and df[c].nunique(dropna=True) <= 30]
     pref_g=['Region','Category','Department','Product','City']
-    pref_m=['Revenue','Sales','Profit','Salary','Amount','Quantity']
+    pref_m=["total revenue","revenue","total profit","profit","sales","amount","salary","income","quantity","units sold","units"]
     g=group if group in cats else next((c for c in pref_g if c in cats), cats[0] if cats else None)
-    m=metric if metric in numeric else next((c for c in pref_m if c in numeric), numeric[0] if numeric else None)
+    m=metric if metric in numeric else next((c for pref in pref_m for c in numeric if pref in str(c).lower()), numeric[0] if numeric else None)
     if g is None or m is None:
         return {'success': True, 'labels': [], 'values': [], 'groups': cats, 'metrics': numeric, 'group': g, 'metric': m, 'total': 0}
     s=df.groupby(df[g].astype(str))[m].sum().sort_values(ascending=False).head(12)
