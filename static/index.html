@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -64,7 +64,7 @@
         .doc-view code { background: #18181B; color: #93C5FD; padding: 2px 5px; border-radius: 4px; font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; }
         .doc-view hr { border: none; border-top: 1px solid #27272A; margin: 1.5rem 0; }
     </style>
-</head>
+<link rel="stylesheet" href="/static/theme.css"></head>
 <body class="bg-zinc-950 text-zinc-100 font-sans min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
 
     <!-- ── TOP NAVIGATION BAR ────────────────────────────────────── -->
@@ -197,7 +197,7 @@
             <!-- Footer Meta -->
             <div class="p-3 border-t border-subtle text-[11px] text-zinc-500 flex items-center justify-between">
                 <span>Autonomous Agent Runtime</span>
-                <span id="execLatency" class="font-mono text-zinc-400">Latency: 2.18s</span>
+                <span id="execLatency" class="font-mono text-zinc-400">Latency: —</span>
             </div>
         </aside>
 
@@ -245,7 +245,7 @@
                         </div>
                         <div class="bg-surface border border-subtle rounded-lg p-3.5">
                             <div class="text-[10px] font-mono uppercase text-zinc-500">Guardrail Status</div>
-                            <div id="cardStatus" class="text-xl font-bold font-mono text-emerald-400 mt-1">APPROVED</div>
+                            <div id="cardStatus" class="text-xl font-bold font-mono text-emerald-400 mt-1">NOT RUN YET</div>
                             <div class="text-[10px] text-zinc-500 mt-0.5">Zero Hallucination</div>
                         </div>
                     </div>
