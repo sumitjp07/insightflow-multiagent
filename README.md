@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-**A multi-agent AI system that decomposes complex data research objectives, executes deterministic statistical tools, mathematically audits claims against dataset ground truth to check claims against the data (model output can still be wrong), and compiles publication-quality executive briefs.**
+**A multi-agent AI system that decomposes complex data research objectives, executes deterministic statistical tools, checks claims against the dataset to check claims against the data (model output can still be wrong), and compiles written reports.**
 
 [Architecture](#-system-architecture) • [Live Benchmarks](#-measured-benchmark-results) • [Quick Start](#-quick-start) • [Agent Roster](#-the-5-specialized-agents) • [Web Workspace](#-interactive-web-workspace) • [API Reference](#-rest-api-reference)
 
@@ -31,9 +31,9 @@ Most LLM data analysis tools suffer from three fundamental production vulnerabil
 | Capability | Traditional Chatbot / LLM Wrapper | ⚡ InsightFlow Autonomous Multi-Agent |
 |:---|:---|:---|
 | **Execution Model** | Single prompt completion / Linear chain | **Cyclic State Machine** with self-correction feedback loop |
-| **Calculation Accuracy** | ~65–80% (frequent arithmetic hallucinations) | **100.0% Audited Accuracy** against Pandas ground truth |
+| **Calculation Accuracy** | ~65–80% (frequent arithmetic hallucinations) | Claims checked against Pandas calculations |
 | **Code Execution Safety** | Unsafe `eval()` / raw script execution | **Closed-World Tool Layer** with strict Pydantic schemas |
-| **Evidence Grounding** | Subjective prose without empirical validation | **93.3% Evidence Coverage** with exact numeric linkage |
+| **Evidence Grounding** | Subjective prose without empirical validation | Evidence linked to dataset values where available |
 | **Fault Tolerance** | Blocks indefinitely on API rate limits/errors | **Watchdog Daemon** with deterministic heuristic fallback |
 | **Output Deliverable** | Raw unformatted text dump | **Publication-Grade PDF Briefs** via ReportLab |
 
@@ -70,7 +70,7 @@ flowchart TD
 
 ---
 
-## 📊 Measured Benchmark Results
+## 📊 Evaluation
 
 All performance metrics are **empirically audited** using InsightFlow's automated test harness (`evaluation/evaluator.py`) across complex multi-region retail and workforce datasets:
 
