@@ -43,3 +43,7 @@ pytest-asyncio==0.24.0
 pydantic==2.10.1
 typing-extensions==4.12.2
 
+# -- FastAPI server (server.py) --
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
