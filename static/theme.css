@@ -89,3 +89,4 @@ body.dark .kpi b,body.dark .kpi strong,body.dark .kpi span:last-child{color:#f1f
 
 .health-banner{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;background:#7f1d1d;color:#fff;padding:12px 18px;border-radius:14px;font-weight:800}
 @media(max-width:900px){.app{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.pipeline{grid-template-columns:repeat(2,1fr)}.top h2{font-size:28px}}
+.theme-toggle{height:auto;align-self:flex-start;white-space:nowrap}.kpi{overflow-wrap:anywhere}.prompt-chips button{text-align:left}
