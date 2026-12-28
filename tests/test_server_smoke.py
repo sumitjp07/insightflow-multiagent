@@ -36,3 +36,7 @@ def test_theme_has_modern_motion_with_reduced_motion_guard():
     css = client.get("/static/theme.css").text
     assert "@keyframes fade-up" in css
     assert "prefers-reduced-motion" in css
+
+def test_run_agent_route_exists():
+    paths = {getattr(r, 'path', '') for r in client.app.routes}
+    assert '/api/run-agent' in paths

@@ -168,6 +168,7 @@ async def dataset_summary():
     return {**preview, "dataset": preview.get("file_name"), "column_count": len(preview.get("columns", []))}
 
 
+@app.post("/api/run-agent")
 async def run_agent(payload: RunAgentRequest):
     """Executes the complete LangGraph Multi-Agent pipeline."""
     df = CURRENT_STATE["df"]
