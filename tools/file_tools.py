@@ -123,3 +123,25 @@ if __name__ == "__main__":
     print("  ✅ All File Tools Tests Passed!")
     print("="*55 + "\n")
 
+
+
+def save_uploaded_bytes(filename: str, content: bytes, save_dir: str = "uploads") -> dict:
+  """Raw bytes ko disk pe save karta hai (FastAPI UploadFile ke liye)."""
+  try:
+    safe_name = Path(filename or "").name
+    if not safe_name:
+      return {"success": False, "error": "Missing file name"}
+    if Path(safe_name).suffix.lower() not in {".csv", ".xlsx", ".xls"}:
+      return {"success": False, "error": "Invalid file type. Allowed: .csv, .xlsx, .xls"}
+    if not content:
+      return {"success": False, "error": "Empty file"}
+    save_path = Path(save_dir)
+    save_path.mkdir(parents=True, exist_ok=True)
+    file_path = save_path / safe_name
+    file_path.write_bytes(content)
+    logger.info(f"File saved: {file_path}")
+    return {"success": True, "file_path": str(file_path), "file_name": safe_name, "size_bytes": len(content)}
+  except Exception as e:
+    logger.error(f"File save error: {str(e)}")
+    return {"success": False, "error": str(e)}
+    
