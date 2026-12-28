@@ -7,11 +7,11 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-0.2.53-orange.svg?logo=langchain&logoColor=white)](https://github.com/langchain-ai/langgraph)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Pytest](https://img.shields.io/badge/Pytest-10%2F10%20Passing-brightgreen.svg?logo=pytest&logoColor=white)](https://pytest.org)
+[![Pytest](https://img.shields.io/badge/Pytest-CI-brightgreen.svg?logo=pytest&logoColor=white)](https://pytest.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-**A production-grade, multi-agent AI system that decomposes complex data research objectives, executes deterministic statistical tools, mathematically audits claims against dataset ground truth to guarantee zero hallucination, and compiles publication-quality executive briefs.**
+**A multi-agent AI system that decomposes complex data research objectives, executes deterministic statistical tools, mathematically audits claims against dataset ground truth to check claims against the data (model output can still be wrong), and compiles publication-quality executive briefs.**
 
 [Architecture](#-system-architecture) • [Live Benchmarks](#-measured-benchmark-results) • [Quick Start](#-quick-start) • [Agent Roster](#-the-5-specialized-agents) • [Web Workspace](#-interactive-web-workspace) • [API Reference](#-rest-api-reference)
 
