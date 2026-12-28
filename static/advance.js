@@ -26,3 +26,5 @@ function mountPdf(){const rep=qa('.panel').find(p=>p.querySelector('h1,h2,h3')&&
 setTimeout(mountPdf,600);
 let lastReport='';setInterval(()=>{qa('.panel').forEach(p=>{const t=p.textContent;if(t.length>200&&t!==lastReport&&/West|Revenue|Analysis|Report/.test(t)){lastReport=t;p.classList.remove('report-reveal');void p.offsetWidth;p.classList.add('report-reveal');mountPdf();}});},900);
 })();
+(()=>{let down=false;const b=document.createElement('div');b.className='health-banner';b.textContent='⚠️ Backend reconnecting…';b.style.display='none';document.body.appendChild(b);setInterval(async()=>{try{const r=await fetch('/api/datasets');if(!r.ok)throw 0;if(down)location.reload();down=false;b.style.display='none';}catch(e){down=true;b.style.display='block';}},5000);})();
+
