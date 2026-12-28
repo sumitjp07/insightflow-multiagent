@@ -1,0 +1,33 @@
+/* InsightFlow product theme: light, corporate, accessible. */
+:root{--ink:#17202a;--muted:#5b6b7a;--navy:#16324f;--teal:#0f766e;--line:#d9e1e8;--page:#eef2f5;--card:#fff}
+html{color-scheme:light}
+body{background:var(--page)!important;color:var(--ink)!important;font-family:Inter,system-ui,'Segoe UI',Arial,sans-serif!important;font-size:14px;line-height:1.55}
+header{background:var(--navy)!important;color:#fff!important;border-bottom:3px solid var(--teal)!important;box-shadow:0 1px 4px rgba(16,36,62,.25)}
+header *{color:#fff!important}
+aside{background:#f8fafc!important;border-right:1px solid var(--line)!important}
+main{background:var(--page)!important}
+.bg-surface,.bg-surface-elevated{background:var(--card)!important}
+.border-subtle{border-color:var(--line)!important}
+[class*='bg-zinc-9'],[class*='bg-zinc-8']{background-color:#fff!important}
+.text-zinc-100,.text-zinc-200,.text-zinc-300{color:var(--ink)!important}
+.text-zinc-400,.text-zinc-500{color:var(--muted)!important}
+h1,h2,h3{color:var(--navy);letter-spacing:-.01em}
+section,article,.card{border-radius:10px}
+button{border-radius:8px!important;font-weight:600;cursor:pointer}
+#runBtn{background:var(--teal)!important;color:#fff!important;padding:11px 16px!important;font-size:13px!important;box-shadow:0 2px 6px rgba(15,118,110,.3)}
+#runBtn:hover{background:#115e59!important}
+input,select,textarea{background:#fff!important;color:var(--ink)!important;border:1px solid #b8c6d1!important;border-radius:8px!important;padding:8px 10px!important}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid rgba(15,118,110,.35)!important;outline-offset:1px;border-color:var(--teal)!important}
+.tab-btn{color:var(--muted)!important;padding:0 14px;border-bottom:3px solid transparent}
+.tab-btn.active{color:var(--navy)!important;border-bottom-color:var(--teal)}
+table{background:#fff;border-collapse:collapse;width:100%}
+th{background:#e8eef3!important;color:var(--navy)!important;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:10px 12px!important}
+td{padding:9px 12px!important;border-top:1px solid var(--line);color:var(--ink)}
+tbody tr:nth-child(even){background:#f7fafc}
+tbody tr:hover{background:#eef6f5}
+.doc-view{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:28px 32px;box-shadow:0 1px 3px rgba(16,36,62,.08)}
+.doc-view h1{font-size:24px}.doc-view h2{font-size:18px;margin-top:24px}.doc-view p{margin:10px 0}
+#cardAccuracy,#cardCoverage,#cardRetries,#cardStatus{color:var(--navy)!important;font-family:Inter,system-ui,sans-serif!important}
+canvas{background:#fff;border-radius:10px;padding:12px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#b8c6d1;border-radius:6px}::-webkit-scrollbar-track{background:#eef2f5}
+@media(max-width:900px){aside{display:none}main{padding:16px!important}.doc-view{padding:20px}}
