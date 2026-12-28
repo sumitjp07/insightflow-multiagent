@@ -168,6 +168,23 @@ async def dataset_summary():
     return {**preview, "dataset": preview.get("file_name"), "column_count": len(preview.get("columns", []))}
 
 
+@app.get("/api/chart-data")
+async def chart_data(group: str = "", metric: str = ""):
+    df = CURRENT_STATE.get('df')
+    if df is None or df.empty:
+        return {'success': True, 'labels': [], 'values': [], 'groups': [], 'metrics': [], 'group': None, 'metric': None, 'total': 0}
+    numeric=[c for c in df.columns if str(df[c].dtype) not in ("object","category","str","bool") and not str(df[c].dtype).startswith("datetime")]
+    cats=[c for c in df.columns if c not in numeric and df[c].nunique(dropna=True) <= 30]
+    pref_g=['Region','Category','Department','Product','City']
+    pref_m=['Revenue','Sales','Profit','Salary','Amount','Quantity']
+    g=group if group in cats else next((c for c in pref_g if c in cats), cats[0] if cats else None)
+    m=metric if metric in numeric else next((c for c in pref_m if c in numeric), numeric[0] if numeric else None)
+    if g is None or m is None:
+        return {'success': True, 'labels': [], 'values': [], 'groups': cats, 'metrics': numeric, 'group': g, 'metric': m, 'total': 0}
+    s=df.groupby(df[g].astype(str))[m].sum().sort_values(ascending=False).head(12)
+    vals=[round(float(v),2) for v in s.tolist()]
+    return {'success': True, 'labels': [str(x) for x in s.index.tolist()], 'values': vals, 'groups': cats, 'metrics': numeric, 'group': g, 'metric': m, 'total': round(sum(vals),2)}
+
 @app.post("/api/run-agent")
 async def run_agent(payload: RunAgentRequest):
     """Executes the complete LangGraph Multi-Agent pipeline."""

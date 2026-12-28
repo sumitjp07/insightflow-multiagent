@@ -40,3 +40,8 @@ def test_theme_has_modern_motion_with_reduced_motion_guard():
 def test_run_agent_route_exists():
     paths = {getattr(r, 'path', '') for r in client.app.routes}
     assert '/api/run-agent' in paths
+
+def test_chart_data_endpoint():
+    body = client.get('/api/chart-data').json()
+    assert body['success'] is True and len(body['labels']) == len(body['values'])
+    assert client.get('/static/charts.js').status_code == 200
