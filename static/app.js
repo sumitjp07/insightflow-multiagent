@@ -31,7 +31,7 @@ emptyState(panels.Data, 'No data loaded', 'Choose or upload a dataset to preview
 emptyState(panels.History, 'No history yet', 'Past analysis runs will be listed here.');
 function setStatus(text, isError) { statusBox.textContent = text; statusBox.style.color = isError ? '#fca5a5' : ''; }
 async function loadDatasets(selectName) {
-  const data = await api('/api/datasets'); const names = data.datasets || [];
+  const data = await api('/api/datasets'); const names = (data.datasets || []).map((d) => typeof d === 'string' ? d : (d.name || d.file_name || d.dataset)).filter(Boolean);
   datasetSel.textContent = ''; names.forEach((n) => { const o = h('option', null, n); o.value = n; add(datasetSel, o); });
   const active = selectName || data.active_dataset || names[0]; if (active) datasetSel.value = active;
   return datasetSel.value;
@@ -47,7 +47,7 @@ async function loadSummary() {
   kpiEls.Rows.textContent = data.rows != null ? String(data.rows) : '—';
   kpiEls.Columns.textContent = Array.isArray(data.columns) ? String(data.columns.length) : String(data.columns || '—');
   kpiEls['Missing values'].textContent = data.missing_count != null ? String(data.missing_count) : '—';
-  kpiEls.Dataset.textContent = datasetSel.value || '—'; renderTable(data.records || []);
+  kpiEls.Dataset.textContent = data.dataset || data.file_name || datasetSel.value || '—'; renderTable(data.records || []);
 }
 async function loadHistory() {
   const data = await api('/api/history'); const sessions = data.sessions || [];

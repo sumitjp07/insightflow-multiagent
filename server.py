@@ -159,7 +159,15 @@ async def data_preview():
     }
 
 
-@app.post("/api/run-agent")
+@app.get("/api/dataset-summary")
+async def dataset_summary():
+    df = CURRENT_STATE.get("df")
+    if df is None:
+        return {"success": True, "dataset": None, "file_name": None, "rows": 0, "columns": [], "column_count": 0, "missing_count": 0, "records": []}
+    preview = await data_preview()
+    return {**preview, "dataset": preview.get("file_name"), "column_count": len(preview.get("columns", []))}
+
+
 async def run_agent(payload: RunAgentRequest):
     """Executes the complete LangGraph Multi-Agent pipeline."""
     df = CURRENT_STATE["df"]

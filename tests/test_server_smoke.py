@@ -23,3 +23,16 @@ def test_upload_csv_end_to_end():
   assert response.status_code == 200
   assert response.json()["success"] is True
   
+
+def test_dataset_summary_matches_frontend_contract():
+    response = client.get("/api/dataset-summary")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is True
+    for key in ("dataset", "rows", "columns", "missing_count", "records"):
+        assert key in body
+
+def test_theme_has_modern_motion_with_reduced_motion_guard():
+    css = client.get("/static/theme.css").text
+    assert "@keyframes fade-up" in css
+    assert "prefers-reduced-motion" in css

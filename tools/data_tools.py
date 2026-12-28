@@ -122,7 +122,7 @@ def get_data_summary(df: pd.DataFrame) -> dict:
             }
         
         # Categorical columns
-        cat_cols = df.select_dtypes(include=["object", "category"]).columns.tolist()
+        cat_cols = [c for c in df.columns if str(df[c].dtype) in ("object", "category", "str")]
         cat_stats = {}
         for col in cat_cols:
             cat_stats[col] = {

@@ -15,8 +15,8 @@ langgraph-checkpoint==2.0.6
 google-generativeai==0.8.3
 
 # ── Data Processing ────────────────────────────────────────
-pandas==2.2.3
-numpy==1.26.4
+pandas>=2.2.3,<3
+numpy>=1.26.4,<3
 openpyxl==3.1.5
 
 # ── Visualization ──────────────────────────────────────────

@@ -168,7 +168,7 @@ def run_insightflow_pipeline(query: str, df: pd.DataFrame, file_name: str = "dat
         "rows": len(df),
         "columns": list(df.columns),
         "numeric_columns": df.select_dtypes(include=["number"]).columns.tolist(),
-        "categorical_columns": df.select_dtypes(include=["object", "category"]).columns.tolist()
+        "categorical_columns": [c for c in df.columns if str(df[c].dtype) in ("object", "category", "str")]
     }
     
     # 3. Initialize Starting State

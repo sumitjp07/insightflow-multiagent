@@ -26,3 +26,22 @@ main{padding:26px 30px;max-width:1240px;width:100%;margin:0 auto}
 .tablewrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:10px}table.data{border-collapse:collapse;width:100%;font-size:13px}table.data th{position:sticky;top:0;background:#e8eef3;color:var(--navy);text-align:left;padding:10px 12px;white-space:nowrap}table.data td{padding:8px 12px;border-top:1px solid var(--line);white-space:nowrap}table.data tr:nth-child(even) td{background:#f7fafc}
 .hist{display:grid;gap:10px}.hist article{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fbfcfd}.muted{color:var(--muted)}.err{color:var(--red)}
 @media(max-width:960px){.app{grid-template-columns:1fr}aside{order:2}.kpis{grid-template-columns:repeat(2,1fr)}main{padding:18px}.panel{padding:18px}}
+/* Modern motion layer: entrance, hover, tab and panel animation. */
+@keyframes fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}50%{box-shadow:0 0 0 6px rgba(22,163,74,0)}}
+@keyframes gradient-pan{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+aside{animation:fade-in .5s ease both}main>*{animation:fade-up .55s cubic-bezier(.22,1,.36,1) both}
+main>*:nth-child(2){animation-delay:.06s}main>*:nth-child(3){animation-delay:.12s}main>*:nth-child(4){animation-delay:.18s}
+.kpi{animation:fade-up .55s cubic-bezier(.22,1,.36,1) both;transition:transform .25s ease,box-shadow .25s ease}
+.kpi:nth-child(2){animation-delay:.07s}.kpi:nth-child(3){animation-delay:.14s}.kpi:nth-child(4){animation-delay:.21s}
+.kpi:hover,.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.12)}
+.card{transition:transform .25s ease,box-shadow .25s ease}
+button,.tab{transition:transform .18s ease,background-color .18s ease,color .18s ease,box-shadow .18s ease}
+button:hover{transform:translateY(-1px)}button:active{transform:translateY(0) scale(.98)}
+.panel:not(.hidden){animation:fade-up .35s ease both}
+.badge::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#16a34a;animation:pulse-dot 2s ease-in-out infinite}
+aside h1,aside .logo{background:linear-gradient(90deg,#fff,#93c5fd,#fff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;animation:gradient-pan 6s ease infinite}
+input,select,textarea{transition:border-color .18s ease,box-shadow .18s ease}input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+tbody tr{transition:background-color .15s ease}tbody tr:hover{background:#eff6ff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
