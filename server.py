@@ -26,7 +26,7 @@ if str(BASE_DIR) not in sys.path:
 
 import config
 from tools.data_tools import load_dataset, get_data_summary, clean_dataset, get_column_stats
-from tools.file_tools import save_uploaded_file, get_sample_files
+from tools.file_tools import save_uploaded_bytes, get_sample_files
 from tools.pdf_generator import generate_pdf_report
 from workflow.graph import run_insightflow_pipeline
 from memory.session_store import SessionStore
@@ -111,7 +111,7 @@ async def switch_dataset(file_name: str = Form(...)):
 @app.post("/api/upload")
 async def upload_file(file: UploadFile = File(...)):
     """Uploads and ingests a custom CSV or Excel file."""
-    save_res = save_uploaded_file(file)
+    save_res = save_uploaded_bytes(file.filename, await file.read(), str(BASE_DIR / "uploads"))
     if not save_res["success"]:
         raise HTTPException(status_code=400, detail=save_res.get("error", "Upload failed"))
 
