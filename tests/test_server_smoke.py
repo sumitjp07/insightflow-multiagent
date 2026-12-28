@@ -45,3 +45,8 @@ def test_chart_data_endpoint():
     body = client.get('/api/chart-data').json()
     assert body['success'] is True and len(body['labels']) == len(body['values'])
     assert client.get('/static/charts.js').status_code == 200
+
+def test_advance_pack_assets():
+    js = client.get('/static/advance.js').text
+    for token in ('theme-toggle','pipeline','dropzone','prompt-chips','data-search','download-pdf'):
+        assert token in js
