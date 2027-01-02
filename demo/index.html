@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Change the measure or narrow the region. The chart recalculates from the sample orders in your browser."><title>InsightFlow · Where does revenue come from?</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="data:,"></head>
+<body><header><nav><strong><mark>IF</mark>InsightFlow</strong><a href="https://github.com/sumitjp07/insightflow-multiagent">Source on GitHub ↗</a></nav></header>
+<main><em>Sales workspace · 30 sample orders</em><h1>Where does revenue come from?</h1><p>Change the measure or narrow the region. The chart recalculates from the sample orders in your browser.</p>
+<div class="controls">
+<label>Measure<select id="metric"><option>Revenue</option><option value="Units_Sold">Units sold</option></select></label>
+<label>Group by<select id="group"><option>Region</option><option>Product</option><option>Category</option></select></label>
+<label>Filter by region<select id="region"><option value="">All regions</option></select></label></div>
+<div class="grid">
+<section aria-live="polite"><em id="caption"></em><div class="big" id="total"></div><p id="context"></p>
+<div class="note" id="lead"></div><div id="bars"></div></section>
+<aside><em>LangGraph · saved runs</em><h2>Inspect the evidence</h2>
+<p>These reports use the full sample. The build runs the Python workflow and checks each expected answer.</p><div id="examples"></div>
+<div class="stack"><h3 id="verdict"></h3><p id="findings"></p><a id="pdf" download>Download this report (PDF) ↓</a></div></aside></div>
+<details><summary>Inspect the filtered rows</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Region</th><th>Product</th><th>Units</th><th>Revenue</th></tr></thead><tbody></tbody></table></div></details>
+<footer>Sample-only demo · Run the FastAPI app locally for private uploads, questions and session history.</footer></main><script src="data.js"></script><script src="app.js"></script></body></html>

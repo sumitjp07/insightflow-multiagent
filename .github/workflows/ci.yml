@@ -27,6 +27,12 @@ jobs:
       - run: python verify_setup.py
       - run: python -m pytest -q
       - run: python -m evaluation.evaluator
+      - run: python build_demo.py
+      - run: node --check site/app.js && node --check static/app.js && node --check static/advance.js && node --check static/charts.js
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,3 +64,17 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install pip-audit==2.10.1
       - run: python scripts/audit.py
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [checks, security, container]
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    concurrency: pages
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deploy

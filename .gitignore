@@ -67,3 +67,7 @@ logs/
 tmp/
 temp/
 
+
+site/
+.ruff_cache/
+*.db-*
