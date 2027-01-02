@@ -122,12 +122,10 @@ def _generate_fallback_plan(query: str, dataset_info: Dict[str, Any]) -> Executi
         if c.lower() in query_lower:
             target_num = c
             break
-    for c in cat_cols:
-        if c.lower() in query_lower:
-            target_cat = c
-            break
-            
-    if any(k in query_lower for k in ["region", "department", "by", "compare", "group", "product", "category"]):
+    dimensions = [c for c in cat_cols if c.lower().replace("_", " ") in query_lower]
+    if not dimensions and any(k in query_lower for k in ["by ", "compare", "group"]) and cat_cols:
+        dimensions = [target_cat]
+    for target_cat in dimensions:
         subtasks.append(SubTask(
             task_id=f"task_{task_idx}",
             assigned_agent="insight_research",
@@ -139,7 +137,7 @@ def _generate_fallback_plan(query: str, dataset_info: Dict[str, Any]) -> Executi
         task_idx += 1
 
     # Check for Top / Bottom
-    if any(k in query_lower for k in ["top", "best", "highest", "maximum", "bottom", "worst", "lowest"]):
+    if not dimensions and any(k in query_lower for k in ["top", "best", "highest", "maximum", "bottom", "worst", "lowest"]):
         order = "bottom" if any(k in query_lower for k in ["bottom", "worst", "lowest"]) else "top"
         subtasks.append(SubTask(
             task_id=f"task_{task_idx}",

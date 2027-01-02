@@ -102,7 +102,7 @@ def run_insight_research_agent(state: AgentState, df: pd.DataFrame) -> Dict[str,
                 )
                 analysis_results[task_id] = anom_res
                 
-                if anom_res["success"] and anom_res["anomaly_count"] > 0:
+                if anom_res["success"] :
                     anom_info = {
                         "column": col,
                         "count": anom_res["anomaly_count"],
@@ -126,7 +126,7 @@ def run_insight_research_agent(state: AgentState, df: pd.DataFrame) -> Dict[str,
                 if tb_res["success"] and tb_res["records"]:
                     first_record = tb_res["records"][0]
                     insights.append({
-                        "type": "ranking",
+                        "type": "ranking", "metric": col,
                         "claim": f"The #{1} record in '{col}' holds a value of {first_record.get(col, 'N/A')}.",
                         "evidence": {"top_entry": first_record, "order": order, "n": n}
                     })
@@ -148,7 +148,7 @@ def run_insight_research_agent(state: AgentState, df: pd.DataFrame) -> Dict[str,
     if not insights:
         insights.append({
             "type": "general",
-            "claim": f"Dataset examined across {len(df.columns)} dimensions and {len(df)} samples with verified integrity.",
+            "claim": f"Dataset examined across {len(df.columns)} dimensions and {len(df)} samples in this dataset.",
             "evidence": {"rows": len(df), "columns": list(df.columns)}
         })
 
@@ -161,6 +161,6 @@ def run_insight_research_agent(state: AgentState, df: pd.DataFrame) -> Dict[str,
         "status": "researching"
     }
 
-    logger.info(f"✅ Insight Research completed: Generated {len(insights)} verified evidence points.")
+    logger.info(f"✅ Insight Research completed: Generated {len(insights)} evidence points.")
     return state_updates
 
