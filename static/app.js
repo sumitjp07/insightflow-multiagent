@@ -9,7 +9,7 @@ const brand = add(side, h('div', 'brand')); add(brand, h('div', 'logo', 'IF'));
 const brandText = add(brand, h('div')); add(brandText, h('h1', null, 'InsightFlow')); add(brandText, h('p', null, 'Data analysis workspace'));
 function field(labelText, control) { const wrap = add(side, h('div')); const lab = add(wrap, h('label', null, labelText)); lab.htmlFor = control.id; add(wrap, control); return control; }
 const datasetSel = h('select'); datasetSel.id = 'dataset'; field('Dataset', datasetSel);
-const fileInput = h('input'); fileInput.id = 'file'; fileInput.type = 'file'; fileInput.accept = '.csv,.xlsx,.xls'; field('Upload CSV or Excel', fileInput);
+const fileInput = h('input'); fileInput.id = 'file'; fileInput.type = 'file'; fileInput.accept = '.csv,.xlsx'; field('Upload CSV or Excel', fileInput);
 const uploadBtn = add(side, h('button', 'ghost', 'Upload dataset')); uploadBtn.type = 'button';
 const queryBox = h('textarea'); queryBox.id = 'query'; queryBox.placeholder = 'e.g. Which product category grew fastest last quarter, and why?'; field('Question', queryBox);
 const runBtn = add(side, h('button', 'primary', 'Run analysis')); runBtn.type = 'button';
@@ -31,7 +31,7 @@ emptyState(panels.Data, 'No data loaded', 'Choose or upload a dataset to preview
 emptyState(panels.History, 'No history yet', 'Past analysis runs will be listed here.');
 function setStatus(text, isError) { statusBox.textContent = text; statusBox.style.color = isError ? '#fca5a5' : ''; }
 async function loadDatasets(selectName) {
-  const data = await api('/api/datasets'); const names = (data.datasets || []).map((d) => typeof d === 'string' ? d : (d.name || d.file_name || d.dataset)).filter(Boolean);
+  const data = await api('/api/datasets'); const names = (data.datasets || []).map((d) => typeof d === 'string' ? d : (d.id || d.name || d.file_name || d.dataset)).filter(Boolean);
   datasetSel.textContent = ''; names.forEach((n) => { const o = h('option', null, n); o.value = n; add(datasetSel, o); });
   const active = selectName || data.active_dataset || names[0]; if(active && !names.includes(active)){const o=h("option",null,active); o.value=active; datasetSel.prepend(o);} if (active) datasetSel.value = active;
   return datasetSel.value;
@@ -72,7 +72,7 @@ runBtn.onclick = async () => {
     if (data.success === false) throw new Error(data.message || 'Analysis failed.');
     panels.Report.textContent = ''; const report = add(panels.Report, h('div', 'report'));
     const md = data.report_markdown || data.report || data.result || '';
-    if (md && window.marked) report.innerHTML = marked.parse(md); else report.textContent = md || 'The run finished without a written report.';
+    report.textContent = md; report.style.whiteSpace='pre-wrap';
     badge.textContent = data.duration ? ('Done in ' + data.duration) : 'Done'; showTab('Report');
     setStatus('Analysis complete. Verify important figures against the source data.'); loadHistory().catch(() => {});
   } catch (err) { badge.textContent = 'Failed'; setStatus(err.message, true); }

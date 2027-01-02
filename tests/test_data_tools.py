@@ -5,33 +5,26 @@ Pytest unit tests verifying that all data processing, cleaning,
 and statistical computation tools produce verified, accurate results.
 """
 
-import pytest
-import pandas as pd
-import numpy as np
 from pathlib import Path
-import sys
+
+import pandas as pd
+import pytest
 
 # Add project root to sys.path
-BASE_DIR = Path(__file__).resolve().parent.parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.append(str(BASE_DIR))
-
 from tools.data_tools import (
-    load_dataset,
-    get_data_summary,
     clean_dataset,
-    get_column_stats,
     filter_data,
-    get_value_counts
+    get_column_stats,
+    get_data_summary,
+    load_dataset,
 )
 from tools.stats_tools import (
-    calculate_correlation,
-    group_analysis,
     detect_anomalies,
     get_top_bottom,
-    calculate_growth
+    group_analysis,
 )
 
+BASE_DIR=Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def sample_sales_df():

@@ -8,24 +8,18 @@ Data Analyst Agent ka kaam:
   - Column level summary statistics nikalna
 """
 
-import sys
 import logging
-from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Any, Dict, Tuple
+
 import pandas as pd
 
-# Ensure root on sys.path
-BASE_DIR = Path(__file__).resolve().parent.parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.append(str(BASE_DIR))
-
 from tools.data_tools import (
-    load_dataset,
-    get_data_summary,
     clean_dataset,
-    get_column_stats,
     filter_data,
-    get_value_counts
+    get_column_stats,
+    get_data_summary,
+    get_value_counts,
+    load_dataset,
 )
 from workflow.state import AgentState
 

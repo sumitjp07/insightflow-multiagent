@@ -1,147 +1,97 @@
-"""
-tools/file_tools.py – File Handling Utilities
-===============================================
-File upload, save, aur path management tools.
-"""
+"""All size and format limits apply before a dataset enters the session store."""
 
-import os
-import shutil
+import csv
+from io import BytesIO, StringIO
 from pathlib import Path
-from typing import Optional
-import logging
+from uuid import uuid4
+from zipfile import ZipFile
 
-logger = logging.getLogger(__name__)
+import numpy as np
+import pandas as pd
+from openpyxl import load_workbook
 
+import config
 
-def validate_file(file_path: str, 
-                  max_size_mb: int = 50,
-                  allowed_extensions: set = None) -> dict:
-    """
-    File ko validate karta hai — size aur extension check.
-    
-    Args:
-        file_path: File ka path
-        max_size_mb: Maximum allowed file size in MB
-        allowed_extensions: Allowed file types (e.g., {".csv", ".xlsx"})
-    """
-    if allowed_extensions is None:
-        allowed_extensions = {".csv", ".xlsx", ".xls"}
-    
-    path = Path(file_path)
-    
-    if not path.exists():
-        return {"valid": False, "error": f"File not found: {file_path}"}
-    
-    ext = path.suffix.lower()
-    if ext not in allowed_extensions:
-        return {"valid": False, "error": f"Invalid file type: {ext}. Allowed: {allowed_extensions}"}
-    
-    size_mb = path.stat().st_size / (1024 * 1024)
-    if size_mb > max_size_mb:
-        return {"valid": False, "error": f"File too large: {size_mb:.1f}MB (max: {max_size_mb}MB)"}
-    
-    return {
-        "valid": True,
-        "file_name": path.name,
-        "extension": ext,
-        "size_mb": round(size_mb, 2),
-        "full_path": str(path.resolve()),
-    }
+MAX_ROWS = 10000
+MAX_COLS = 60
 
 
-def save_uploaded_file(uploaded_file, save_dir: str = "uploads") -> dict:
-    """
-    Streamlit uploaded file ko disk pe save karta hai.
-    
-    Args:
-        uploaded_file: Streamlit UploadedFile object
-        save_dir: Directory jahan save karna hai
-    """
+def parse(name, data):
+    if not data or len(data) > config.MAX_BYTES:
+        raise ValueError("Provide a nonempty file of at most 5 MiB.")
+    ext = Path(name).suffix.lower()
+    if ext not in {".xlsx", ".csv"}:
+        raise ValueError("Only UTF-8 CSV and XLSX are supported.")
+    book = None
     try:
-        save_path = Path(save_dir)
-        save_path.mkdir(exist_ok=True)
-        
-        file_path = save_path / uploaded_file.name
-        
-        with open(file_path, "wb") as f:
-            f.write(uploaded_file.getbuffer())
-        
-        logger.info(f"💾 File saved: {file_path}")
-        
-        return {
-            "success": True,
-            "file_path": str(file_path),
-            "file_name": uploaded_file.name,
-            "size_bytes": uploaded_file.size,
-        }
-    except Exception as e:
-        logger.error(f"❌ File save error: {str(e)}")
-        return {"success": False, "error": str(e)}
+        if ext == ".xlsx":
+            with ZipFile(BytesIO(data)) as archive:
+                if (
+                    len(archive.infolist()) > 150
+                    or sum(x.file_size for x in archive.infolist()) > 20 * 1024**2
+                ):
+                    raise ValueError("Workbook exceeds expanded limit")
+            book = load_workbook(BytesIO(data), read_only=True, data_only=True, keep_links=False)
+            sheet = book.worksheets[0]
+            if (sheet.max_row or 0) > MAX_ROWS + 1 or (sheet.max_column or 0) > MAX_COLS:
+                raise ValueError("Workbook exceeds dimensions")
+            rows = sheet.iter_rows(values_only=True)
+        else:
+            text = data.decode("utf-8-sig")
+            if "\0" in text:
+                raise ValueError("Binary content")
+            rows = csv.reader(StringIO(text), strict=True)
+        columns = [str(x).strip() if x is not None else "" for x in next(rows)]
+        if (
+            not 1 <= len(columns) <= MAX_COLS
+            or len(set(columns)) != len(columns)
+            or any(not x or len(x) > 80 for x in columns)
+        ):
+            raise ValueError("Invalid column names")
+        records = []
+        for row in rows:
+            if not row:
+                continue
+            if (
+                len(row) != len(columns)
+                or len(records) >= MAX_ROWS
+                or any(len(str(v)) > 4096 for v in row)
+            ):
+                raise ValueError("Invalid row")
+            records.append(row)
+        if not records:
+            raise ValueError("Missing data")
+        frame = pd.DataFrame(records, columns=columns).replace("", np.nan)
+        for key in columns:
+            series = frame[key]
+            if pd.api.types.is_datetime64_any_dtype(series):
+                frame[key] = series.astype(str)
+                continue
+            numbers = pd.to_numeric(series, errors="coerce")
+            if numbers.notna().any() and numbers.count() == series.count():
+                if not np.isfinite(numbers.dropna()).all() or numbers.abs().max() > 1e14:
+                    raise ValueError("Numeric value out of bounds")
+                frame[key] = numbers
+        if not len(frame.select_dtypes(include="number").columns):
+            raise ValueError("No numeric column")
+        return frame
+    except Exception as exc:
+        raise ValueError(
+            "Check the format, unique headers, numeric data and 10,000 row / 60 column limits."
+        ) from exc
+    finally:
+        if book is not None:
+            book.close()
 
 
-def get_sample_files() -> list:
-    """
-    sample_data/ folder ke saare files ki list deta hai.
-    """
-    sample_dir = Path("sample_data")
-    if not sample_dir.exists():
-        return []
-    
-    files = []
-    for f in sample_dir.iterdir():
-        if f.suffix.lower() in {".csv", ".xlsx", ".xls"}:
-            files.append({
-                "name": f.name,
-                "path": str(f),
-                "size_kb": round(f.stat().st_size / 1024, 2),
-                "type": f.suffix.lower(),
-            })
-    
-    return files
-
-
-# ── Quick Test ─────────────────────────────────────────────
-if __name__ == "__main__":
-    print("\n" + "="*55)
-    print("  InsightFlow – File Tools Test")
-    print("="*55)
-    
-    # Test 1: Validate
-    print("\n📌 Test 1: Validate sales_data.csv")
-    result = validate_file("sample_data/sales_data.csv")
-    print(f"  Valid: {result['valid']}")
-    if result['valid']:
-        print(f"  Size: {result['size_mb']} MB")
-    
-    # Test 2: Sample files
-    print("\n📌 Test 2: List sample files")
-    files = get_sample_files()
-    for f in files:
-        print(f"  📄 {f['name']} ({f['size_kb']} KB)")
-    
-    print("\n" + "="*55)
-    print("  ✅ All File Tools Tests Passed!")
-    print("="*55 + "\n")
-
-
-
-def save_uploaded_bytes(filename: str, content: bytes, save_dir: str = "uploads") -> dict:
-  """Raw bytes ko disk pe save karta hai (FastAPI UploadFile ke liye)."""
-  try:
-    safe_name = Path(filename or "").name
-    if not safe_name:
-      return {"success": False, "error": "Missing file name"}
-    if Path(safe_name).suffix.lower() not in {".csv", ".xlsx", ".xls"}:
-      return {"success": False, "error": "Invalid file type. Allowed: .csv, .xlsx, .xls"}
-    if not content:
-      return {"success": False, "error": "Empty file"}
-    save_path = Path(save_dir)
-    save_path.mkdir(parents=True, exist_ok=True)
-    file_path = save_path / safe_name
-    file_path.write_bytes(content)
-    logger.info(f"File saved: {file_path}")
-    return {"success": True, "file_path": str(file_path), "file_name": safe_name, "size_bytes": len(content)}
-  except Exception as e:
-    logger.error(f"File save error: {str(e)}")
-    return {"success": False, "error": str(e)}
-    
+def save_uploaded_bytes(filename, content, save_dir="uploads"):
+    """Compatibility helper for local callers. The API uses SQLite instead."""
+    try:
+        parse(filename, content)
+        folder = Path(save_dir)
+        folder.mkdir(exist_ok=True, parents=True)
+        path = folder / (uuid4().hex + Path(filename).suffix.lower())
+        path.write_bytes(content)
+        return {"success": True, "file_path": str(path)}
+    except (OSError, ValueError):
+        return {"success": False, "error": "Invalid upload"}

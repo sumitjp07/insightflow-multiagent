@@ -13,11 +13,11 @@ Har tool ka kaam:
   - get_value_counts()→ Column mein kitni baar kya aaya
 """
 
-import pandas as pd
-import numpy as np
-from pathlib import Path
-from typing import Optional
 import logging
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -395,7 +395,6 @@ def get_value_counts(df: pd.DataFrame, column: str,
 
 # ── Quick Test ─────────────────────────────────────────────
 if __name__ == "__main__":
-    import json
     
     print("\n" + "="*55)
     print("  InsightFlow – Data Tools Test")
