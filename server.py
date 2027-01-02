@@ -1,296 +1,218 @@
-"""
-server.py – InsightFlow Enterprise FastAPI Backend
-===================================================
-High-performance REST API powering the modern InsightFlow Web App.
-Connects directly to LangGraph agents, SQLite memory, and ReportLab PDF generator.
-"""
+"""Thin transport layer for a same-origin, local InsightFlow workspace."""
 
-import sys
-import os
-import re
-import time
-from pathlib import Path
-from datetime import datetime
-from typing import Dict, Any, List, Optional
-import pandas as pd
+import json
+import logging
+import sqlite3
+from urllib.parse import urlsplit
+from uuid import uuid4
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-
-# Ensure project root is on sys.path
-BASE_DIR = Path(__file__).resolve().parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.append(str(BASE_DIR))
+from pydantic import BaseModel, Field
+from starlette.middleware.sessions import SessionMiddleware
 
 import config
-from tools.data_tools import load_dataset, get_data_summary, clean_dataset, get_column_stats
-from tools.file_tools import save_uploaded_bytes, get_sample_files
-from tools.pdf_generator import generate_pdf_report
+from memory.session_store import session
+from tools.file_tools import parse
+from tools.pdf_generator import render_pdf
 from workflow.graph import run_insightflow_pipeline
-from memory.session_store import SessionStore
 
-app = FastAPI(
-    title="InsightFlow Intelligence Platform API",
-    version=config.APP_VERSION,
-    description="Multi-Agent AI Data Research & Analysis Backend"
-)
-
+app = FastAPI(title="InsightFlow", docs_url=None, redoc_url=None)
+log = logging.getLogger("uvicorn.error")
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    SessionMiddleware,
+    secret_key=config.SECRET,
+    same_site="strict",
+    max_age=86400,
+    session_cookie="insightflow",
 )
 
-# In-memory session tracking
-CURRENT_STATE: Dict[str, Any] = {
-    "df": None,
-    "file_name": "sales_data.csv",
-    "latest_result": None
-}
 
-# Auto-load sales_data.csv on startup
-def _preload_default():
-    p = BASE_DIR / "sample_data" / "sales_data.csv"
-    if p.exists():
-        res = load_dataset(str(p))
-        if res["success"]:
-            CURRENT_STATE["df"] = res["data"]
-            CURRENT_STATE["file_name"] = "sales_data.csv"
+@app.middleware("http")
+async def policy(request: Request, call_next):
+    request_id = uuid4().hex
+    if request.method == "POST":
+        origin = request.headers.get("origin")
+        if origin and urlsplit(origin).netloc != request.headers.get("host"):
+            return JSONResponse({"detail": "Cross-origin request denied"}, 403)
+        limit = config.MAX_BYTES + 16384 if request.url.path == "/api/upload" else 8192
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or len(size) > 9 or int(size) > limit:
+            return JSONResponse({"detail": "Invalid or oversized request"}, 413)
+    try:
+        response = await call_next(request)
+    except (sqlite3.Error, OSError):
+        log.error("storage unavailable request_id=%s", request_id)
+        response = JSONResponse({"detail": "Storage unavailable. Please retry."}, 503)
+    except Exception as exc:
+        log.error("request failed request_id=%s error=%s", request_id, type(exc).__name__)
+        response = JSONResponse({"detail": "Unexpected failure. See request ID."}, 500)
+    response.headers.update(
+        {
+            "X-Request-ID": request_id,
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            "Cache-Control": "no-store",
+        }
+    )
+    return response
 
-_preload_default()
+
+@app.exception_handler(LookupError)
+async def missing(request, exc):
+    return JSONResponse({"detail": "Resource unavailable in this session"}, 404)
 
 
-# ── Schemas ────────────────────────────────────────────────
-class RunAgentRequest(BaseModel):
-    query: str
-    file_name: Optional[str] = "sales_data.csv"
+def owner(request):
+    return request.session.setdefault("owner", uuid4().hex)
 
 
-# ── Endpoints ──────────────────────────────────────────────
+def load(request):
+    with session(owner(request)) as store:
+        key, name, data = store.dataset()
+    return key, name, parse(name, data)
+
+
+class Question(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+    file_name: str | None = Field(default=None, max_length=140)
+
+
 @app.get("/api/datasets")
-async def list_datasets():
-    """Lists all available sample datasets and uploaded files."""
-    samples = get_sample_files()
-    return {
-        "success": True,
-        "active_dataset": CURRENT_STATE["file_name"],
-        "datasets": samples
-    }
+def datasets(request: Request):
+    with session(owner(request)) as store:
+        return {
+            "datasets": store.files(),
+            "active_dataset": store.active(),
+            "uploads": config.ALLOW_UPLOADS,
+            "provider_enabled": bool(config.GEMINI_API_KEY and config.LLM_MODEL_NAME),
+        }
 
 
 @app.post("/api/switch-dataset")
-async def switch_dataset(file_name: str = Form(...)):
-    """Switches the active dataset to a sample or uploaded file."""
-    path = BASE_DIR / "sample_data" / file_name
-    if not path.exists():
-        path = BASE_DIR / "uploads" / file_name
-    if not path.exists():
-        raise HTTPException(status_code=404, detail=f"File {file_name} not found")
-
-    res = load_dataset(str(path))
-    if not res["success"]:
-        raise HTTPException(status_code=400, detail=res["message"])
-
-    CURRENT_STATE["df"] = res["data"]
-    CURRENT_STATE["file_name"] = file_name
-    CURRENT_STATE["latest_result"] = None
-
-    return {
-        "success": True,
-        "message": f"Switched to {file_name}",
-        "file_name": file_name,
-        "rows": len(res["data"]),
-        "columns": len(res["data"].columns)
-    }
+def select(request: Request, file_name: str = Form(...)):
+    with session(owner(request)) as store:
+        store.select(file_name)
+    return {"success": True}
 
 
 @app.post("/api/upload")
-async def upload_file(file: UploadFile = File(...)):
-    """Uploads and ingests a custom CSV or Excel file."""
-    save_res = save_uploaded_bytes(file.filename, await file.read(), str(BASE_DIR / "uploads"))
-    if not save_res["success"]:
-        raise HTTPException(status_code=400, detail=save_res.get("error", "Upload failed"))
-
-    load_res = load_dataset(save_res["file_path"])
-    if not load_res["success"]:
-        raise HTTPException(status_code=400, detail=load_res["message"])
-
-    CURRENT_STATE["df"] = load_res["data"]
-    CURRENT_STATE["file_name"] = file.filename
-    CURRENT_STATE["latest_result"] = None
-
-    return {
-        "success": True,
-        "message": f"Successfully ingested {file.filename}",
-        "file_name": file.filename,
-        "rows": len(load_res["data"]),
-        "columns": len(load_res["data"].columns)
-    }
-
-
-@app.get("/api/data-preview")
-async def data_preview():
-    """Returns dataset summary, profiling KPIs, and sample rows."""
-    df = CURRENT_STATE["df"]
-    if df is None:
-        return {"success": False, "message": "No dataset active"}
-
-    summary_res = get_data_summary(df)
-    summary = summary_res.get("summary", {})
-
-    # Convert head 20 rows to clean records
-    clean_records = df.head(20).fillna("").to_dict(orient="records")
-
-    return {
-        "success": True,
-        "file_name": CURRENT_STATE["file_name"],
-        "rows": len(df),
-        "columns": list(df.columns),
-        "numeric_columns": summary.get("numeric_columns", []),
-        "categorical_columns": summary.get("categorical_columns", []),
-        "missing_count": int(df.isnull().sum().sum()),
-        "duplicate_count": int(df.duplicated().sum()),
-        "memory_kb": round(df.memory_usage(deep=True).sum() / 1024, 1),
-        "records": clean_records
-    }
+def upload(request: Request, file: UploadFile = File(...)):
+    if not config.ALLOW_UPLOADS:
+        raise HTTPException(403, "Uploads are disabled")
+    name = file.filename or ""
+    if any(c in name for c in "/\\\r\n") or len(name) > 120:
+        raise HTTPException(400, "Invalid filename")
+    data = file.file.read(config.MAX_BYTES + 1)
+    if len(data) > config.MAX_BYTES:
+        raise HTTPException(413, "File exceeds 5 MiB")
+    key = uuid4().hex
+    try:
+        df = parse(name, data)
+        with session(owner(request)) as store:
+            store.add(key, name, data)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"success": True, "file_name": key, "name": name, "rows": len(df)}
 
 
 @app.get("/api/dataset-summary")
-async def dataset_summary():
-    df = CURRENT_STATE.get("df")
-    if df is None:
-        return {"success": True, "dataset": None, "file_name": None, "rows": 0, "columns": [], "column_count": 0, "missing_count": 0, "records": []}
-    preview = await data_preview()
-    return {**preview, "dataset": preview.get("file_name"), "column_count": len(preview.get("columns", []))}
+@app.get("/api/data-preview")
+def summary(request: Request):
+    key, name, df = load(request)
+    return {
+        "success": True,
+        "dataset": name,
+        "id": key,
+        "rows": len(df),
+        "columns": list(df.columns),
+        "missing_count": int(df.isna().sum().sum()),
+        "records": json.loads(df.head(20).to_json(orient="records")),
+    }
 
 
 @app.get("/api/chart-data")
-async def chart_data(group: str = "", metric: str = ""):
-    df = CURRENT_STATE.get('df')
-    if df is None or df.empty:
-        return {'success': True, 'labels': [], 'values': [], 'groups': [], 'metrics': [], 'group': None, 'metric': None, 'total': 0}
-    numeric=[c for c in df.columns if not re.search(r"(^|[^a-z])id([^a-z]|$)|code|zip|phone",str(c),re.I) and str(df[c].dtype) not in ("object","category","str","bool") and not str(df[c].dtype).startswith("datetime")]
-    cats=[c for c in df.columns if c not in numeric and df[c].nunique(dropna=True) <= 30]
-    pref_g=['Region','Category','Department','Product','City']
-    pref_m=["total revenue","revenue","total profit","profit","sales","amount","salary","income","quantity","units sold","units"]
-    g=group if group in cats else next((c for c in pref_g if c in cats), cats[0] if cats else None)
-    m=metric if metric in numeric else next((c for pref in pref_m for c in numeric if pref in str(c).lower()), numeric[0] if numeric else None)
-    if g is None or m is None:
-        return {'success': True, 'labels': [], 'values': [], 'groups': cats, 'metrics': numeric, 'group': g, 'metric': m, 'total': 0}
-    s=df.groupby(df[g].astype(str))[m].sum().sort_values(ascending=False).head(12)
-    vals=[round(float(v),2) for v in s.tolist()]
-    return {'success': True, 'labels': [str(x) for x in s.index.tolist()], 'values': vals, 'groups': cats, 'metrics': numeric, 'group': g, 'metric': m, 'total': round(sum(vals),2)}
-
-@app.post("/api/run-agent")
-async def run_agent(payload: RunAgentRequest):
-    """Executes the complete LangGraph Multi-Agent pipeline."""
-    df = CURRENT_STATE["df"]
-    if df is None:
-        raise HTTPException(status_code=400, detail="Please select or upload a dataset first.")
-
-    query = payload.query.strip()
-    if not query:
-        raise HTTPException(status_code=400, detail="Query cannot be empty.")
-
-    t0 = time.time()
-    result = run_insightflow_pipeline(query, df, file_name=CURRENT_STATE["file_name"])
-    duration = round(time.time() - t0, 2)
-    result["execution_time_seconds"] = duration
-    CURRENT_STATE["latest_result"] = result
-
-    # Persist in SQLite
-    try:
-        store = SessionStore()
-        sess_id = f"api_{int(time.time())}"
-        store.create_session(
-            session_id=sess_id,
-            dataset_name=CURRENT_STATE["file_name"],
-            row_count=len(df),
-            column_count=len(df.columns),
-            user_query=query,
-            status=result.get("status", "completed")
-        )
-        ev = result.get("evaluation_result", {})
-        store.record_evaluation(
-            session_id=sess_id,
-            accuracy=ev.get("calculation_accuracy_pct", 100.0),
-            coverage=ev.get("evidence_coverage_pct", 100.0),
-            retries=result.get("retry_count", 0),
-            status="approved" if result.get("is_approved") else "flagged"
-        )
-        store.save_report(sess_id, result.get("final_report_md", ""))
-    except Exception as e:
-        print(f"SQLite save warning: {e}")
-
-    # Generate PDF in background
-    pdf_res = generate_pdf_report(result)
-    result["pdf_generated"] = pdf_res["success"]
-    result["pdf_filename"] = pdf_res.get("file_name", "")
-
+def chart(request: Request, group: str = "", metric: str = ""):
+    _, _, df = load(request)
+    groups = list(df.select_dtypes(exclude="number"))
+    metrics = list(df.select_dtypes(include="number"))
+    g = group or ("Region" if "Region" in groups else next(iter(groups), None))
+    m = metric or ("Revenue" if "Revenue" in metrics else metrics[0])
+    if m not in metrics or (g and g not in groups):
+        raise HTTPException(400, "Unknown group or metric")
+    full = df.groupby(g, dropna=False)[m].sum() if g else df[m].dropna()
+    top = full.nlargest(12)
     return {
         "success": True,
+        "groups": groups,
+        "metrics": metrics,
+        "group": g,
+        "metric": m,
+        "labels": list(map(str, top.index)),
+        "values": top.astype(float).tolist(),
+        "total": float(full.sum()),
+        "group_count": len(full),
+    }
+
+
+@app.post("/api/run-agent")
+def run(request: Request, payload: Question):
+    query = payload.query.strip()
+    if not query:
+        raise HTTPException(400, "Enter a question")
+    key, name, frame = load(request)
+    if payload.file_name and payload.file_name != key:
+        raise HTTPException(409, "Dataset changed. Refresh before running.")
+    result = run_insightflow_pipeline(query, frame, name)
+    run_id = uuid4().hex
+    pdf = render_pdf(result)
+    with session(owner(request)) as store:
+        store.save(run_id, key, name, query, result["status"], pdf)
+    log.info("analysis run=%s status=%s", run_id, result["status"])
+    return {
+        "success": True,
+        "id": run_id,
         "query": query,
-        "duration": duration,
-        "status": result.get("status"),
-        "subtasks": result.get("subtasks", []),
-        "evaluation": result.get("evaluation_result", {}),
-        "retry_count": result.get("retry_count", 0),
-        "insights": result.get("insights", []),
-        "key_drivers": result.get("key_drivers", []),
-        "anomalies": result.get("anomalies_detected", []),
-        "report_markdown": result.get("final_report_md", ""),
-        "evaluation_logs": result.get("evaluation_logs", [])
+        "status": result["status"],
+        "duration": result["execution_time_seconds"],
+        "evaluation": result["evaluation_result"],
+        "mode": result["plan"]["mode"],
+        "evaluation_logs": result["evaluation_logs"],
+        "report_markdown": result["final_report_md"],
+        "insights": [c["claim"] for c in result["insights"]],
     }
 
 
 @app.get("/api/download-pdf")
-async def download_pdf():
-    """Serves the latest generated PDF report."""
-    res = CURRENT_STATE.get("latest_result")
-    if not res:
-        raise HTTPException(status_code=404, detail="No report generated yet.")
-
-    pdf_res = generate_pdf_report(res)
-    if not pdf_res["success"]:
-        raise HTTPException(status_code=500, detail="Failed to compile PDF.")
-
-    p = Path(pdf_res["pdf_path"])
-    return FileResponse(
-        path=str(p),
-        filename=p.name,
-        media_type="application/pdf"
+def download(request: Request, run_id: str = ""):
+    with session(owner(request)) as store:
+        data = store.report(run_id)
+    return Response(
+        data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="analysis.pdf"'},
     )
 
 
 @app.get("/api/history")
-async def get_history():
-    """Fetches persistent history from SQLite."""
-    store = SessionStore()
-    sessions = store.get_recent_sessions(limit=15)
-    return {"success": True, "sessions": sessions}
+def history(request: Request):
+    with session(owner(request)) as store:
+        return {"success": True, "sessions": store.history()}
 
 
-# ── Mount Static Web Assets ────────────────────────────────
-static_dir = BASE_DIR / "static"
-app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+@app.post("/api/reset")
+def reset(request: Request):
+    with session(owner(request)) as store:
+        store.sql("DELETE FROM workspaces WHERE owner=?")
+    request.session.clear()
+    return {"success": True}
 
 
-@app.get("/", response_class=HTMLResponse)
-async def serve_index():
-    """Serves the modern enterprise dashboard."""
-    index_path = static_dir / "index.html"
-    if index_path.exists():
-        return HTMLResponse(content=index_path.read_text(encoding="utf-8"))
-    return HTMLResponse("<h1>InsightFlow Web App Loading...</h1>")
+STATIC = config.BASE_DIR / "static"
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-if __name__ == "__main__":
-    import uvicorn
-    print("\n⚡ Starting InsightFlow High-Standard Web Server on http://localhost:8000 ...\n")
-    uvicorn.run("server:app", host="0.0.0.0", port=8000, reload=True)
-
+@app.get("/")
+def index():
+    return FileResponse(STATIC / "index.html")

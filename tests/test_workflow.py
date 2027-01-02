@@ -5,18 +5,14 @@ Verifies end-to-end LangGraph state transitions, evaluation approval,
 and report generation across test queries.
 """
 
-import pytest
-import pandas as pd
 from pathlib import Path
-import sys
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.append(str(BASE_DIR))
+import pytest
 
-from workflow.graph import run_insightflow_pipeline
 from tools.data_tools import load_dataset
+from workflow.graph import run_insightflow_pipeline
 
+BASE_DIR=Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def sales_data():

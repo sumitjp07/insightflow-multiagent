@@ -1,0 +1,16 @@
+.git
+.env*
+.venv
+**/__pycache__
+*.db
+**/*.db*
+**/.pytest_cache
+*.log
+uploads
+reports
+site
+docs
+tests
+.cache
+.ruff_cache
+.pytest_cache

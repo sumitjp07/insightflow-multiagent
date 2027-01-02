@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+pandas>=2.3,<3
+numpy
+langgraph>=1
+httpx>=0.28
+python-dotenv
+itsdangerous
+openpyxl
+defusedxml
+python-multipart
+reportlab
+pydantic>=2
+plotly
